@@ -442,11 +442,6 @@ u32 CharacterAgent::ContactAttack(const Vector4* normal)
     }
 
     bool spinning = kind == AttackSpin;
-#ifdef TWIN_NATIVE
-    // Three masks' touch (the game option, THE LIST 54, #18): while three masks make the played character invincible, what it
-    // touches is hit as by its spin
-    spinning = spinning || (NativeGame::MaskTouch() && NativeGame::MaskTouching(instance));
-#endif
     if (normal->y == -1.0f && velocity.y < -1.0f)
     {
         return spinning ? AttackLandOnSpinning : AttackLandOn;
@@ -470,12 +465,28 @@ void CharacterAgent::Touched(InstanceContext* other, const Vector4* normal)
 
     u32 kind = ContactAttack(normal);
 #ifdef TWIN_NATIVE
+    // Three masks' touch (the game option, THE LIST 54, #18): while three masks make the played character invincible, what it
+    // touches is hit as by its spin (the kinds ContactAttack gives a spinning character). Not another character, and not on a
+    // vehicle, where the character can't spin (#70): a spin on Cortex has the scripts tie him to Crash (Crash leading), so in Slip
+    // Slide Icecapades the Humiliskate's Crash, touching Cortex under him, was tied to him with both still on their vehicles, and
+    // at the next chunk link each took the other through it without end (the leader's tie moves Cortex, Cortex's ride moves
+    // Crash: a stack overflow); and the ice ramp before l05roids, touched as by a spin, didn't send the board over the gap.
+    // Those are touched as without the option
+    const bool masked = NativeGame::MaskTouch() && NativeGame::MaskTouching(instance) && kinds != CharacterNodes &&
+                        vehicle == nullptr;
+    if (masked)
+    {
+        kind = kind == AttackLandOn      ? AttackLandOnSpinning
+               : kind == AttackFromBelow ? AttackFromBelowSpinning
+               : kind == AttackWalkInto  ? AttackSpin
+                                         : kind;
+    }
+
     // Three masks' touch as in the earlier games (THE LIST 93, #56): what the character stands on (touched from above, not landed
     // on) is hit only after a second of standing on it, so a bridge of crates can be crossed (Rooftop Rampage's), as a crate under
     // invincible Crash breaks a moment after he's on it in the PS1 games; and a crate gets a body slam after the spin, so the
     // reinforced wooden crates, whose scripts answer only the slam, break too. Each crate's script still decides: the metal ones
     // stay whole, and a crate the spin broke gives its contents once (checked in Jungle Bungle's first crates)
-    const bool masked = NativeGame::MaskTouch() && NativeGame::MaskTouching(instance);
     if (masked && kind == AttackSpin && normal->y == -1.0f && PartOf(this)->bits.attackKind != AttackSpin &&
         !NativeGame::MaskStoodOn(other, GetContextClock(instance)->time))
     {

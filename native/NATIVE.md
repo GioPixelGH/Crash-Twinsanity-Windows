@@ -289,9 +289,15 @@ have made itself (`src/platform/native/gameoptions.h`):
   community change does that last part for everyone). Not under the bug fixes: the original game means explosions to kill.
 - Three masks' touch (`mask_touch`, THE LIST 54, #18: NormanTheFox asked that the invincibility break crates and beat enemies
   as in the earlier games): while three masks make the played character invincible, whatever it touches is hit as by its spin
-  (`CharacterAgent::ContactAttack` gives the spin's attack kind, as when it touches something spinning: a crate's, a
-  creature's or a pickup's own script answers it, so crates broken this way count as any, and a save stays one the game could
-  make). The mask's controller tells it each frame it's invincible on the player and the game isn't watched
+  (`CharacterAgent::Touched` turns the contact's attack kind into the one `ContactAttack` gives a spinning character: a
+  crate's, a creature's or a pickup's own script answers it, so crates broken this way count as any, and a save stays one the
+  game could make). Since 1.4.1 (#70) another character, and anything touched on a vehicle (where the character can't spin),
+  is touched as without the option, and the spin's reach below leaves characters out: a spin on Cortex has the scripts tie him
+  to Crash, Crash leading, so in Slip Slide Icecapades the Humiliskate's Crash, touching Cortex under him, was tied to him with
+  both still riding, and at the next chunk link the leader's tie took Cortex through it and Cortex's ride took Crash, without
+  end (0xc00000fd, a stack overflow in `InstanceContext::ChangeChunk`); and the ice ramp before l05roids, touched as by a spin,
+  let the board fall short of the link. check_windows.py's scenario gives the masks down l05start's slide (the frames fixed):
+  1.4.0 crashes at the link into l05roids, 1.4.1 rides into it. The mask's controller tells it each frame it's invincible on the player and the game isn't watched
   (`MaskController::Frame` through `NativeGame::SetMaskTouching`, good for a tenth of a second); explosions still go as they
   did (the stronger mask or the bug fixes keep them out). `$TWIN_MASK_TRACE` logs each touch it makes a spin. Checked on the
   beach with four masks (`$TWIN_HOP`'s `mask` step) and the hop's `fly` through a crate and through the crabs: at 0 the crate

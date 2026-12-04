@@ -147,6 +147,15 @@ SCENARIOS = [
     ("The longer invincibility: three masks' 20 s (#56)", "Levels\\Earth\\Hub\\huba", 30, "idle,mask,mask,mask,mask,wait24",
      dict(options="long_invincibility=1\n", env={"TWIN_MASK_TRACE": "1", "TWIN_SWEEP_GAME_TIME": "1"},
           expect=[r"invincibility over after 20\.0 s"])),
+    # Issue #70: three masks' touch on the Humiliskate (Slip Slide Icecapades). Before 1.4.1 its touch hit Cortex, under Crash, as
+    # by a spin: the scripts tied him to Crash with both still riding, and the link into l05roids passed each to the other without
+    # end (0xc00000fd, a stack overflow, seven seconds after the masks); the ice ramp before it, touched as by a spin, let the board
+    # fall short. The masks given down the slide after the checkpoint's restart (the frames fixed: the same place every run)
+    ("Three masks on the Humiliskate: Cortex not tied, the ramp into l05roids (#70)", "Levels\\Ice\\SlipSlide\\l05start", 90,
+     "wait34,idle,wait43.2,mask,mask,mask,mask,wait12",
+     dict(options="mask_touch=1\n", env={"TWIN_MASK_TRACE": "1", "TWIN_SWEEP_GAME_TIME": "1", "TWIN_FIXED_TIME": "1"},
+          expect=[r"game: the player in levels\\ice\\slipslide\\l05roids"],
+          forbid=[r"three masks' touch: .*(act_CORTEX|ICERAMP)"])),
     # Issue #11 (THE LIST 101): the outlined drop shadow's ring grows from nothing and fades in as Crash leaves the ground, and
     # shrinks and fades out after he lands (0.2 s each, by the game's clock), as Crash 4's: a jump on the beach (the pad's cross)
     ("The outlined drop shadow's ring grows off the ground and shrinks after landing (#11)", "Levels\\Earth\\Hub\\beach", 14,

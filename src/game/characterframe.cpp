@@ -629,11 +629,12 @@ void CharacterAgent::AttackHits()
     auto* character = static_cast<CharacterPart*>(part);
 #ifdef TWIN_NATIVE
     // Three masks' touch (THE LIST 93, #56: its reach): what's within the spin's reach is touched as by the spin, not only what
-    // the body touches, but what the character stands on is left to its contact (hit after a second of standing on it)
+    // the body touches, but what the character stands on is left to its contact (hit after a second of standing on it), and
+    // another character to the original's contacts; none of it on a vehicle (#70, Touched in characterstate.cpp)
     bool masked = false;
     if (!IsSpinning(AttackKind(character)) && AttackKind(character) != AttackThrownFromSpin)
     {
-        masked = NativeGame::MaskTouch() && NativeGame::MaskTouching(instance);
+        masked = NativeGame::MaskTouch() && NativeGame::MaskTouching(instance) && vehicle == nullptr;
         if (!masked)
         {
             return;
@@ -645,6 +646,11 @@ void CharacterAgent::AttackHits()
         return;
     }
 #endif
+#ifdef TWIN_NATIVE
+    const u32 hitKinds = masked ? AttackHitKinds & ~(1u << NodeCharacter) : AttackHitKinds;
+#else
+    const u32 hitKinds = AttackHitKinds;
+#endif
 
     void* results[MostHits];
     InstanceQuery query;
@@ -655,7 +661,7 @@ void CharacterAgent::AttackHits()
     CharacterMoveBits bits = character->moveBits;
     if (bits.linkedFirst != 0)
     {
-        if (ChunkInstancesInHull(chunk, linkedAttackHull, &place->matrix, AttackHitKinds, &query, 0) != 0)
+        if (ChunkInstancesInHull(chunk, linkedAttackHull, &place->matrix, hitKinds, &query, 0) != 0)
         {
             TouchQuery(&query);
         }
@@ -668,7 +674,7 @@ void CharacterAgent::AttackHits()
         return;
     }
 
-    s32 attacked = ChunkInstancesInHull(chunk, attackHull, &place->matrix, AttackHitKinds, &query, 0);
+    s32 attacked = ChunkInstancesInHull(chunk, attackHull, &place->matrix, hitKinds, &query, 0);
 #ifdef TWIN_NATIVE
     s32 touched = masked ? 0 : ChunkInstancesInHull(chunk, &body->standingHull, &place->matrix, AttackHitKinds, &query, 0);
 #else
